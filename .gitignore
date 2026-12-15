@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+# machine-specific paths, created by tracking/create_default_local_file.py
+lib/train/admin/local.py
+lib/test/evaluation/local.py
+# weights and data are downloaded separately
+/weights/*.pth
+/pretrained/**/*.pt
+/pretrained/**/*.pth
+/data
+/output
+/tensorboard
