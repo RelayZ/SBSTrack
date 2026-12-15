@@ -1,16 +1,46 @@
-# SBSTrack
+<h1 align="center">SBSTrack</h1>
 
-This is the official repository for the **AAAI 2027** paper *Spatially Balanced Supervision via Quality-Aware Positive Selection for Visual Tracking*.
+<p align="center">
+  <b>Spatially Balanced Supervision via Quality-Aware Positive Selection for Visual Tracking</b>
+  <br>
+  <i>AAAI 2027</i>
+</p>
 
-[[Paper](https://arxiv.org/abs/2612.21353)]
-[[Models](https://drive.google.com/drive/folders/1mA023s_gwc_3BW0L-ebnoHgSogIu1U5k)]
-[[Tracking Results](https://drive.google.com/drive/folders/1nfHPKV5xpht1jv-xuvwAY04Ps2CneHHC)]
+<p align="center">
+  <a href="https://arxiv.org/abs/2612.21353"><img src="https://img.shields.io/badge/arXiv-2612.21353-b31b1b.svg?logo=arxiv&logoColor=white" alt="arXiv"></a>
+  <a href="https://drive.google.com/drive/folders/1mA023s_gwc_3BW0L-ebnoHgSogIu1U5k"><img src="https://img.shields.io/badge/Models-Google%20Drive-4285F4.svg?logo=googledrive&logoColor=white" alt="Models"></a>
+  <a href="https://drive.google.com/drive/folders/1nfHPKV5xpht1jv-xuvwAY04Ps2CneHHC"><img src="https://img.shields.io/badge/Tracking%20Results-Google%20Drive-34A853.svg?logo=googledrive&logoColor=white" alt="Tracking Results"></a>
+</p>
 
-![SBSTrack framework](assets/framework.png)
+<p align="center">
+  <a href="#sparkles-highlights">Highlights</a> •
+  <a href="#hammer_and_wrench-installation">Installation</a> •
+  <a href="#file_folder-data-preparation">Data</a> •
+  <a href="#rocket-training">Training</a> •
+  <a href="#bar_chart-evaluation">Evaluation</a> •
+  <a href="#floppy_disk-tracking-results">Results</a> •
+  <a href="#scroll-citation">Citation</a>
+</p>
 
-SBSTrack supervises box regression at a quality-aware set of positive locations instead of a single one. Diversified spatial supervision (DSS) decodes a box candidate at every search location, adaptive quality gating (AQG) keeps the candidates whose decoded boxes overlap the target well, and hard region reweighting (HRR) focuses the regression loss on the hardest of them. AQG and HRR act only on the training loss. Two models are released: SBSTrack-T256 (`sbstrack_t256`) and SBSTrack-B256 (`sbstrack_b256`).
+<p align="center">
+  <img src="assets/framework.png" alt="SBSTrack framework" width="100%">
+</p>
 
-## Installation
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
+
+## :sparkles: Highlights
+
+SBSTrack supervises box regression at a quality-aware set of positive locations instead of a single one.
+
+- **Diversified spatial supervision (DSS)** decodes a box candidate at every search location.
+- **Adaptive quality gating (AQG)** keeps the candidates whose decoded boxes overlap the target well.
+- **Hard region reweighting (HRR)** focuses the regression loss on the hardest of them.
+
+AQG and HRR act only on the training loss. Two models are released: SBSTrack-T256 (`sbstrack_t256`) and SBSTrack-B256 (`sbstrack_b256`).
+
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
+
+## :hammer_and_wrench: Installation
 
 ```bash
 conda create -n sbstrack python=3.10 -y
@@ -19,15 +49,21 @@ conda activate sbstrack
 pip install -r requirements.txt
 ```
 
-The language branch uses OpenAI CLIP (ViT-L/14). `clip.load` downloads it to `~/.cache/clip` the first time a model is built.
+> [!NOTE]
+> The language branch uses OpenAI CLIP (ViT-L/14). `clip.load` downloads it to `~/.cache/clip` the first time a model is built.
 
-## Paths and datasets
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
+
+## :file_folder: Data Preparation
 
 ```bash
 python tracking/create_default_local_file.py --workspace_dir . --data_dir ./data --save_dir ./output
 ```
 
-This writes `lib/train/admin/local.py` and `lib/test/evaluation/local.py`; edit them if your data lives elsewhere. The default layout under `./data` is:
+This writes `lib/train/admin/local.py` and `lib/test/evaluation/local.py`; edit them if your data lives elsewhere.
+
+<details>
+<summary>Default layout under <code>./data</code></summary>
 
 ```
 data/
@@ -45,11 +81,16 @@ data/
 └── RGB-T234/
 ```
 
-## Pretrained encoders (training only)
+</details>
 
-Training starts from the Fast-iTPN checkpoints used by SUTrack ([SUTrack (Google Drive)](https://drive.google.com/drive/folders/1Ut0qrM5mwIw4Qhu-sOnzm2QCAOE7cTYH?usp=sharing)). Put them in `pretrained/itpn/` as `fast_itpn_tiny_1600e_1k.pt` and `fast_itpn_base_clipl_e1600.pt`. Evaluation does not need them.
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
 
-## Training
+## :rocket: Training
+
+Training starts from the Fast-iTPN checkpoints used by SUTrack ([SUTrack (Google Drive)](https://drive.google.com/drive/folders/1Ut0qrM5mwIw4Qhu-sOnzm2QCAOE7cTYH?usp=sharing)). Put them in `pretrained/itpn/` as `fast_itpn_tiny_1600e_1k.pt` and `fast_itpn_base_clipl_e1600.pt`.
+
+> [!TIP]
+> Evaluation does not need the Fast-iTPN checkpoints.
 
 ```bash
 # two GPUs, as in the paper
@@ -57,9 +98,13 @@ python tracking/train.py --script sbstrack --config sbstrack_t256 --save_dir ./o
 python tracking/train.py --script sbstrack --config sbstrack_b256 --save_dir ./output --mode multiple --nproc_per_node 2
 ```
 
-`TRAIN.BATCH_SIZE` in the configs is per GPU (160 / 80 for T / B). The training mixture is LaSOT, GOT-10k (VOT-excluded split), COCO, TrackingNet, VastTrack, TNL2K, DepthTrack, VisEvent, and LasHeR with ratios 4:4:4:4:4:4:2:2:2. Checkpoints are written to `output/checkpoints/train/sbstrack/<config>/SBSTrack_ep0100.pth.tar`.
+- `TRAIN.BATCH_SIZE` in the configs is per GPU (160 / 80 for T / B).
+- The training mixture is LaSOT, GOT-10k (VOT-excluded split), COCO, TrackingNet, VastTrack, TNL2K, DepthTrack, VisEvent, and LasHeR with ratios 4:4:4:4:4:4:2:2:2.
+- Checkpoints are written to `output/checkpoints/train/sbstrack/<config>/SBSTrack_ep0100.pth.tar`.
 
-## Evaluation
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
+
+## :bar_chart: Evaluation
 
 Download the [models](https://drive.google.com/drive/folders/1mA023s_gwc_3BW0L-ebnoHgSogIu1U5k) (`SBSTrack_T256.pth`, `SBSTrack_B256.pth`) into `weights/`, then run a benchmark by name:
 
@@ -67,7 +112,9 @@ Download the [models](https://drive.google.com/drive/folders/1mA023s_gwc_3BW0L-e
 python tracking/test.py sbstrack sbstrack_b256 --dataset_name lasot --threads 4 --num_gpus 2
 ```
 
-Benchmark names: `lasot`, `lasot_extension_subset`, `trackingnet`, `tnl2k`, `uav`, `lasher`, `rgbt234`, `visevent`. Add `--checkpoint path/to/file.pth` to evaluate another checkpoint. Existing result files are not overwritten, so give each checkpoint its own `--runid N` (results go to `<config>_epNNN`; pass the same `--runid` to the scoring scripts) or delete the old results first.
+- Benchmark names: `lasot`, `lasot_extension_subset`, `trackingnet`, `tnl2k`, `uav`, `lasher`, `rgbt234`, `visevent`.
+- Add `--checkpoint path/to/file.pth` to evaluate another checkpoint.
+- Existing result files are not overwritten, so give each checkpoint its own `--runid N` (results go to `<config>_epNNN`; pass the same `--runid` to the scoring scripts) or delete the old results first.
 
 ```bash
 # RGB benchmarks: AUC / normalized precision / precision
@@ -86,11 +133,15 @@ Parameters and MACs (without the frozen CLIP text encoder):
 python tracking/profile_model_complexity.py --config sbstrack_b256 --disable-text
 ```
 
-## Tracking results
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
+
+## :floppy_disk: Tracking Results
 
 The tracking results of the released models (one `.txt` per video) are available [here](https://drive.google.com/drive/folders/1nfHPKV5xpht1jv-xuvwAY04Ps2CneHHC). Unzip them into `output/test/tracking_results/sbstrack/<config>/` and score them with the commands above.
 
-## Repository structure
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
+
+## :open_file_folder: Repository Structure
 
 ```
 SBSTrack/
@@ -105,11 +156,17 @@ SBSTrack/
 └── weights/                # released SBSTrack checkpoints
 ```
 
-## Acknowledgments
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
+
+## :pray: Acknowledgments
 
 This code is built on [SUTrack](https://github.com/chenxin-dlut/SUTrack). The point-set box head follows [RepPoints](https://github.com/microsoft/RepPoints) and [RPT](https://github.com/zhanght021/RPT), with the implementation adapted from [MMDetection](https://github.com/open-mmlab/mmdetection). We also use [Fast-iTPN](https://github.com/sunsmarterjie/iTPN) encoders and [CLIP](https://github.com/openai/CLIP).
 
-## Citation
+![-----------------------------------------------------](https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png)
+
+## :scroll: Citation
+
+If you find SBSTrack useful in your research, please consider citing:
 
 ```bibtex
 @article{zeng2026sbstrack,
